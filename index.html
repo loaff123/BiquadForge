@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BiquadForge · Impulse response</title>
+<meta name="description" content="Compare floating-point and Q15 arithmetic on a single impulse. Switch filters to find an internal value that survives even when the output is silent.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2036%22%20width%3D%2234%22%20height%3D%2234%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2236%22%20height%3D%2236%22%20rx%3D%229%22%20fill%3D%22%23102640%22%2F%3E%3Cpath%20stroke%3D%22%2366dce6%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20fill%3D%22none%22%20d%3D%22M5%2019h4l3-10%205%2019%205-21%203%2012h6%22%2F%3E%3C%2Fsvg%3E">
+<style>
+:root{--tone:#165a99;--night:#102640;--pop:#66dce6;--wash:#e3f2fb}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f1;color:#152731;font:16px/1.5 system-ui,"Segoe UI","Microsoft YaHei",sans-serif}
+header,main{width:min(1140px,92%);margin:auto}
+header,header b,nav,.line,.legend,footer,footer div,.metrics,.group{display:flex;align-items:center;gap:14px}
+header,.line,footer,.metrics{justify-content:space-between}
+header{height:80px;border-bottom:1px solid #cdd5d2}
+header b{gap:10px;font-size:22px;letter-spacing:-.8px}
+nav{font-size:14px;gap:22px}
+a{color:var(--tone);font-weight:600;text-decoration-thickness:1px;text-underline-offset:3px}
+nav a{text-decoration:none}
+button,input,select{font:inherit;accent-color:var(--tone);color:inherit}
+input[type=range]{cursor:pointer;margin:0;width:100%;height:25px;display:block}
+button,select{background:#fff;border:1px solid #c8d2cf;font-weight:600;font-size:14px;border-radius:7px;cursor:pointer}
+button{padding:8px 13px}
+select{padding:8px;max-width:100%}
+button:hover,select:hover{border-color:var(--tone)}
+button[aria-pressed=true]{background:var(--tone);border-color:var(--tone);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #ec8536;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+.intro{padding:32px 0 25px}
+h1{font-size:clamp(31px,4.15vw,56px);letter-spacing:-.048em;line-height:1.1;font-weight:730}
+:lang(zh-CN) h1{line-height:1.22;letter-spacing:-.025em}
+.intro p{margin-top:11px;max-width:830px;color:#43555e;font-size:17px}
+.deck{display:grid;grid-template-columns:minmax(0,1.64fr) minmax(337px,1fr);border:1px solid #d0d8d5;border-radius:15px;background:white;overflow:hidden}
+.figure,.panel{display:flex;flex-direction:column;justify-content:center;gap:16px;min-width:0}
+.figure{padding:22px 25px 23px;background:var(--night);color:white}
+.panel{padding:20px 25px 24px}
+.figure .line{margin-bottom:auto}
+h2{font-size:19px;letter-spacing:-.025em}
+.panel h2{font-size:18px}
+.line{gap:10px}
+#plot svg{display:block;width:100%;margin:auto;font:15px ui-monospace,Consolas,monospace;overflow:visible;color:#ddedf2}
+#plot svg text{fill:currentColor}
+#plot{position:relative}
+code,output,#mark{font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+#mark{font-size:14px;color:var(--pop);white-space:nowrap}
+#reset{background:transparent;color:var(--tone);border:0;padding:4px 0}
+output{font-weight:700;color:var(--tone);white-space:nowrap}
+.legend{margin-top:auto;font-size:13px;flex-wrap:wrap;gap:6px 18px;color:#e1ebef}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.panel p,.panel label,.panel .title,.control{font-size:14px}
+.panel label,.panel .title{font-weight:600}
+label .line,.panel .title{margin-bottom:6px}
+.group{gap:6px}
+.group button{flex:1;padding:8px 4px;min-height:39px;line-height:1.3}
+#result{margin-top:auto;padding:15px 17px;background:var(--wash);border-radius:9px;color:#172f34}
+#result strong{display:block;font-size:21px;line-height:1.25;color:var(--tone);margin-bottom:6px;letter-spacing:-.02em}
+#result.bad{background:#fbe7dc}
+#result.bad strong{color:#943e1d}
+.explain{margin:22px 0 24px}
+.metrics{align-items:stretch;gap:0;display:grid;grid-auto-columns:1fr;grid-auto-flow:column}
+.metrics>div{display:flex;flex-direction:column;justify-content:space-between;padding:3px 4% 3px 9%;border-left:1px solid #d2dbd6;min-width:0}
+.metrics>div:first-child{border:none;padding-left:0}
+.metrics small{color:#526468;font-size:14px;line-height:1.4}
+.metrics code{font-size:clamp(16px,2vw,24px);line-height:1.2;font-weight:650;overflow-wrap:anywhere;margin-top:5px}
+#notes p{margin-top:20px;max-width:940px;overflow-wrap:anywhere}
+details{font-size:14px;margin-top:16px}
+summary{cursor:pointer;font-weight:600;color:var(--tone)}
+pre{white-space:pre-wrap;word-break:break-word}
+footer{padding:20px 0 34px;border-top:1px solid #cdd5d2;align-items:start;gap:14px 28px;font-size:14px;color:#506369}
+footer div{flex-wrap:wrap;gap:6px 18px}
+footer p{max-width:650px}
+footer a{white-space:nowrap}
+@media(max-width:940px){.deck{grid-template-columns:minmax(0,1.4fr) minmax(295px,1fr)}.figure,.panel{padding:17px}.panel{gap:12px}footer{flex-wrap:wrap}}
+@media(max-width:780px){header{height:65px}header b{font-size:20px;gap:7px}header svg{width:29px}nav{gap:14px}.intro{padding:23px 0 19px}.intro p{font-size:15px}.deck{display:block}.figure{gap:11px}.panel{gap:13px}.metrics>div{padding-left:7%}.metrics small{font-size:12px}.metrics code{font-size:15px}#notes p{font-size:15px}#plot svg{max-height:320px}.legend{font-size:12px}.line{flex-wrap:wrap}.figure h2{font-size:16px}#mark{font-size:12px}}
+@media(max-width:490px){.figure{padding:15px 12px}#plot svg{font-size:18px}.panel{padding:15px}.explain{margin:16px 0 22px}#lang{padding:6px 8px}nav{gap:11px}header b{font-size:18px}header svg{width:24px}h1{font-size:30px}.intro p{margin-top:8px}.metrics code{font-size:14px}.group button{font-size:13px}.legend{gap:3px 12px}#mark{font-size:11px}}
+@media(max-width:360px){nav{font-size:12px;gap:8px}header b{font-size:16px}#lang{font-size:12px;padding:6px}.group button{font-size:12px}.metrics code{font-size:13px}.metrics small{font-size:11px}}
+@media(min-width:941px){#plot svg{max-height:440px}}
+
+</style></head>
+<body>
+<header><b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#102640"/><path stroke="#66dce6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M5 19h4l3-10 5 19 5-21 3 12h6"/></svg>BiquadForge</b><nav><a href="https://github.com/loaff123/BiquadForge">GitHub ↗</a><button id="lang" lang="zh-CN">简体中文</button></nav></header>
+<main><section class="intro"><h1 data-z="输出归零，内部还有信号吗？">Can a silent filter still hold a signal?</h1><p data-z="输入一个脉冲，比较浮点计算与 Q15 定点计算。切换滤波器，找出最终输出归零时仍保留的内部数值。">Compare floating-point and Q15 arithmetic on a single impulse. Switch filters to find an internal value that survives even when the output is silent.</p></section>
+<div class="deck"><section class="figure"><div class="line"><h2 data-z="脉冲响应">Impulse response</h2><span id="mark"></span></div><div id="plot"></div><div class="legend" id="legend"></div></section>
+<section class="panel"><div class="line"><h2 data-z="动手试试">Try it</h2><button id="reset"><span data-z="↺ 重置">↺ Reset</span></button></div><div><div class="title"><span data-z="滤波器样例">Filter example</span></div><div class="group" role="group" aria-label="Filter example" data-aria="滤波器样例"><button id="half"><span data-z="半增益">Half gain</span></button><button id="residual"><span data-z="内部残留">Hidden residual</span></button></div></div><div><div class="title"><span data-z="脉冲方向">Impulse polarity</span></div><div class="group" role="group" aria-label="Impulse polarity" data-aria="脉冲方向"><button id="negative"><span data-z="负脉冲">Negative</span></button><button id="positive"><span data-z="正脉冲">Positive</span></button></div></div><label for="amp"><span class="line"><span data-z="带符号输入 · Q15">Signed input · Q15</span><output id="ampVal" for="amp"></output></span><input type="range" id="amp" min="1" max="32767" step="1" value="24575"></label><div role="status" id="result"></div></section></div>
+<section class="explain"><div id="notes"></div></section>
+<footer><p data-z="浏览器根据两个样例滤波器计算，初始状态为零，后移位参数为 0。这里只显示 32 个采样，完整验证需运行原项目测试集。">Browser calculation for the two example filters, zero initial state, post-shift 0. Only 32 samples are shown. Full native qualification requires the complete suite.</p><div><a href="https://github.com/loaff123/BiquadForge/blob/main/examples/quiet_fir.json"><span data-z="半增益 ↗">Half gain ↗</span></a><a href="https://github.com/loaff123/BiquadForge/blob/main/examples/internal_residual.json"><span data-z="内部残留 ↗">Residual ↗</span></a><a href="https://github.com/loaff123/BiquadForge/blob/main/docs/contracts.md"><span data-z="运算规则 ↗">Arithmetic ↗</span></a></div></footer></main>
+<script>
+'use strict';
+const fixture=null;
+function shared(app,data){
+  let zh=false
+  const $=id=>document.getElementById(id),t=(en,cn)=>zh?cn:en
+  const set=(id,val)=>{$(id).textContent=val}
+  const num=(n,dp=2)=>String(+n.toFixed(dp))
+  const color='var(--pop)',alt='#ffb971',white='#f7f8f5',red='#ff8b75',blue='#86ccff',muted='#aec3cc'
+  const line=(x,y,u,v,c='#ffffff26',w=1,extra='')=>`<path d="M${x},${y}L${u},${v}" stroke="${c}" stroke-width="${w}" fill="none" ${extra}/>`
+  const text=(x,y,str,c=white,anchor='middle',extra='')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" style="fill:${c}" ${extra}>${str}</text>`
+  const rect=(x,y,w,h,c,r=2,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" ${extra}/>`
+  const circle=(x,y,r,c,extra='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${extra}/>`
+  const svg=(body,description,width=570,height=308)=>{$('plot').innerHTML=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${description}">${body}</svg>`}
+  const status=(head,paragraph,bad=false)=>{$('result').classList.toggle('bad',bad);$('result').innerHTML=`<strong>${head}</strong><p>${paragraph}</p>`}
+  const metrics=(pairs,paragraph)=>{$('notes').innerHTML='<div class="metrics">'+pairs.map(([k,v])=>`<div><small>${k}</small><code>${v}</code></div>`).join('')+'</div><p>'+paragraph+'</p>'}
+  const legend=pairs=>{$('legend').innerHTML=pairs.map(([c,n])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}
+  const group=(ids,callback)=>{ids.forEach((id,i)=>{$(id).onclick=()=>callback(i)});return i=>ids.forEach((id,j)=>$(id).setAttribute('aria-pressed',String(j===i)))}
+  const groups=Array.from(document.querySelectorAll('[data-aria]')).map(e=>[e,e.getAttribute('aria-label')])
+  const elements=Array.from(document.querySelectorAll('[data-z]')).map(e=>[e,e.textContent])
+  const {draw,reset}=app({$,t,set,num,color,alt,white,red,blue,muted,line,text,rect,circle,svg,status,metrics,legend,group},data)
+  function language(){
+    zh=location.hash==='#zh'
+    document.documentElement.lang=zh?'zh-CN':'en'
+    $('lang').lang=zh?'en':'zh-CN';set('lang',t('简体中文','English'))
+    for(const [e,en] of groups)e.setAttribute('aria-label',t(en,e.dataset.aria))
+    for(const [e,en] of elements)e.textContent=t(en,e.dataset.z)
+    document.title=document.querySelector('header b').textContent+' · '+document.querySelector('.figure h2').textContent
+    draw()
+  }
+  $('reset').onclick=reset
+  $('lang').onclick=()=>{location.hash=zh?'en':'zh'}
+  window.addEventListener('hashchange',language);language()
+}
+const application=function forge({$,t,set,num,color,alt,white,red,blue,muted,line,text,rect,circle,svg,status,metrics,legend,group}) {
+  let kind=1,sign=-1
+  const config=group(['half','residual'],i=>{kind=i;draw()})
+  const polarity=group(['negative','positive'],i=>{sign=i?1:-1;draw()})
+  $('amp').oninput=draw
+  function draw(){
+    const amplitude=+$('amp').value*sign
+    config(kind);polarity(sign>0?1:0);set('ampVal',String(amplitude))
+    const samples=32,q=[],f=[]
+    let previousInt=0,previousFloat=0
+    for(let i=0;i<samples;i++){
+      const input=i?0:amplitude
+      previousInt=Math.floor((16384*input+kind*16384*previousInt)/32768)
+      previousFloat=(input+kind*previousFloat)/2
+      q.push(previousInt);f.push(previousFloat)
+    }
+    const error=q.map((v,i)=>v-f[i]),X=i=>48+i*15.8,Y=v=>94-67*v/Math.max(1,Math.abs(amplitude/2))
+    let g=''
+    for(let i=0;i<samples;i+=4){
+      g+=line(X(i),16,X(i),284)+text(X(i),306,i,muted)
+    }
+    for(const y of [27,94,161,212,279]) g+=line(43,y,548,y)
+    g+=text(38,32,'+',muted,'end')+text(38,99,0,muted,'end')+text(38,166,'–',muted,'end')
+    g+=text(38,217,0,muted,'end')+text(38,284,'−1',muted,'end')
+    g+=text(547,19,t('Stage 1 · relative amplitude','第一级 · 相对幅值'),muted,'end')
+    g+=text(547,201,t('Integer − float · Q15 units','整数值 − 浮点值 · Q15 单位'),muted,'end')
+    for(let i=0;i<samples;i++){
+      if(i)g+=line(X(i-1),Y(f[i-1]),X(i),Y(f[i]),color,2.7)
+      g+=circle(X(i),Y(q[i]),3.5,'none','stroke="'+alt+'" stroke-width="2"')
+      g+=rect(X(i)-4,212,8,Math.max(1,-67*error[i]),error[i]===0?muted:red)
+    }
+    svg(g,t('Stage one impulse response and integer error plotted by sample','按采样序号显示第一级脉冲响应与整数误差'),565,316)
+    legend([[color,t('Floating point','浮点计算')],[alt,t('Q15 output','Q15 输出')],[red,t('Rounding error','取整误差')]])
+    const tail=q.at(-1),final=kind?0:tail
+    set('mark','48 kHz · n = 0–31')
+    status(tail?t('−1 persists inside','内部保留 −1'):t('Stage 1 reaches zero','第一级回到零'),kind?(tail?t('Flooring −0.5 gives −1 again. The second stage outputs zero, so the residual is invisible at the output.','−0.5 向下取整后仍为 −1。第二级的输出恒为零，最终输出看不到内部残留。'):t('The integer sequence reaches zero. Change to a negative impulse to see why the sign matters.','整数序列逐步归零。换成负脉冲，观察符号的影响。')):t('Only the first output can be nonzero. Try an odd input, then compare opposite signs.','只有首个输出可能非零。试试奇数幅值，再比较正负脉冲。'),!!tail)
+    metrics([[t('Stage 1 · n=0','第一级 · n=0'),q[0]],[t('Stage 1 · n=31','第一级 · n=31'),tail],[t('Final · n=31','最终级 · n=31'),final]],kind?t('Stage 1 uses floor((x[n] + y[n−1]) / 2). Stage 2 has a zero numerator. The final output stays zero even when stage 1 retains a nonzero value.','第一级计算 floor((x[n] + y[n−1]) / 2)，第二级分子为零。即使第一级有残留，最终输出仍恒为零。'):t('The half-gain coefficient is 16,384 / 32,768. An arithmetic right shift rounds toward negative infinity. Samples after the first receive zero input.','半增益系数是 16,384 / 32,768。算术右移向负无穷取整。首个采样之后，输入均为零。'))
+  }
+  return {draw,reset(){kind=1;sign=-1;$('amp').value=24575;draw()}}
+};
+shared(application,fixture);
+</script></body></html>
