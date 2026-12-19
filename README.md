@@ -1,5 +1,9 @@
 # BiquadForge
 
+**Interactive demo** · [Compare floating-point and Q15 impulse responses](https://loaff123.github.io/BiquadForge/)
+
+**交互演示** · [对比浮点与 Q15 的冲激响应](https://loaff123.github.io/BiquadForge/#zh)
+
 A small, headless SciPy-SOS → CMSIS standard scalar Q15 qualification workflow.
 It emits a reproducible C integration/replay pack **or a precise rejection**.
 Normal use needs Python, NumPy and SciPy. A compiler and CMSIS sources are optional.
